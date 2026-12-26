@@ -37,14 +37,23 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
   return (
     <div className={css.root} data-phase={phase}>
       {renderSlot('conversation.header', {})}
-      {renderFactorySlot('conversation.content', {
-        variant: 'main',
-        phase,
-        hero,
-        onWorkspaceSelected: openWorkspace,
-      }, {
-        slots: CONTENT_SLOTS,
-      })}
+      <div className={css.kvmSplit}>
+        <div className={css.kvmSplitMain}>
+          {renderFactorySlot('conversation.content', {
+            variant: 'main',
+            phase,
+            hero,
+            onWorkspaceSelected: openWorkspace,
+          }, {
+            slots: CONTENT_SLOTS,
+          })}
+        </div>
+        {sessionId === undefined ? null : (
+          <aside className={css.kvmAside} data-kvm-live-aside="">
+            {renderSlot('conversation.kvmLive', {})}
+          </aside>
+        )}
+      </div>
     </div>
   )
 }

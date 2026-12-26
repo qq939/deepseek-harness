@@ -233,6 +233,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
       scope: 'session'
       owner: { view?: string }
     }
+    /** KVM Live mini window rendered in the right column beside the Conversation. */
+    'conversation.kvmLive': { kind: 'single'; scope: 'session' }
     /** Resident navigation container, including when no Session is selected. */
     'conversation.header': { kind: 'single'; scope: 'session-maybe' }
     /** Strict per-Session title, actions, and View navigation. */
@@ -731,7 +733,7 @@ export interface HeroBrandMarkOwnerProps {
 /** Full props of the resident optional-Session Conversation shell. */
 export type ConversationSlotProps =
   PropsRuntime<'main.conversation'>
-  & PropsRenderSlots<'conversation.header'>
+  & PropsRenderSlots<'conversation.header' | 'conversation.kvmLive'>
   & PropsRenderFactories
 
 /** Inputs shared by main and embedded Conversation content occurrences. */

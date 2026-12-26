@@ -525,6 +525,12 @@
     - id: ui-session-panel
       name: '@deepseek-ai/dsh-client-ui-session-panel'
 
+    # Built-in KVM Live: a per-Session KVM mini window (conversation.kvmLive slot)
+    # plus the standalone KVM Live sidebar panel and the GLKVM/DeepSeek backend.
+    - id: kvm-live
+      name: '@deepseek-ai/dsh-kvm-live'
+      config: {}
+
     # Goal surface: GoalBar in the input dock over the goal session projection.
     - id: ui-goal
       name: '@deepseek-ai/dsh-client-ui-goal'

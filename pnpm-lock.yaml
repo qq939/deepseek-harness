@@ -4052,6 +4052,9 @@ importers:
       '@deepseek-ai/dsh-host-webserver':
         specifier: workspace:*
         version: link:../../host/webserver
+      '@deepseek-ai/dsh-kvm-live':
+        specifier: workspace:*
+        version: link:../../experimental/kvm-live
       '@deepseek-ai/dsh-latest-reminder':
         specifier: workspace:*
         version: link:../../context/latest-reminder
@@ -14408,6 +14411,8 @@ importers:
       '@deepseek-ai/cordis-plugin-include':
         specifier: workspace:~
         version: link:../../../vendor/include
+
+  packages/experimental/kvm-live: {}
 
   packages/experimental/liveshare:
     dependencies:
