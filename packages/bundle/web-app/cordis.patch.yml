@@ -531,6 +531,11 @@
       name: '@deepseek-ai/dsh-kvm-live'
       config: {}
 
+    # One editable public prompt (DSH_HOME/PERSONA.md) shared by all Sessions;
+    # Settings → 公共提示词 edits it.
+    - id: public-prompt
+      name: '@deepseek-ai/dsh-public-prompt'
+
     # Goal surface: GoalBar in the input dock over the goal session projection.
     - id: ui-goal
       name: '@deepseek-ai/dsh-client-ui-goal'

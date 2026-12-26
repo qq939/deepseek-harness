@@ -22,7 +22,7 @@ export default defineConfig(({ env }) => {
   const client = isBuildFaceClient(env?.DSH_BUILD_FACE)
   const packages = workspacePackageGlobs(globSync(['vendor/*/package.json', 'vendor/im/*/package.json', 'packages/*/*/package.json'], { cwd: import.meta.dirname }))
     // dsh-kvm-live ships its host/client JavaScript directly (no TS build).
-    .filter(path => path !== 'packages/experimental/kvm-live')
+    .filter(path => path !== 'packages/experimental/kvm-live' && path !== 'packages/experimental/public-prompt')
   return {
     workspace: [...packages, 'apps/cli', ...client ? [] : ['apps/desktop-host']],
     entry: client ? '' : ['lib/types/{index,startup}.js'],

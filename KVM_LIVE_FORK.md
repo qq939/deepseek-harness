@@ -79,3 +79,14 @@ The plugin also writes the authenticated URL to `$DSH_HOME/kvm-live.login-url`
     (runGoal), waits for it, and returns the per-step log.
 - `packages/experimental/kvm-live/package.json` depends on
   `@deepseek-ai/dsh-tools` for `defineTool`.
+
+## 2026-12-26 11:15 — 公共提示词改为可编辑的 PERSONA.md
+
+- The former `kvm-live:guidance` section was replaced by a new shared plugin
+  `@deepseek-ai/dsh-public-prompt` mounted in the web-app bundle.
+- Source of truth: `$DSH_HOME/PERSONA.md` (chmod 600), seeded with that KVM Live
+  guidance text. The plugin reads it on each prompt assembly and registers the
+  global `public-prompt` systemPrompt section (order 9000, `interpolate:false`).
+- Edit it in DSH: **设置 → 公共提示词** — a textarea with 保存 / 重新加载 /
+  恢复默认内容. Next turn sees the change.
+- Every Session (Standard/Creator, QQ/IM, KVM Live) shares the same section.

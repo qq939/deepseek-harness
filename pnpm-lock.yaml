@@ -4091,6 +4091,9 @@ importers:
       '@deepseek-ai/dsh-plugin-recommendations':
         specifier: workspace:*
         version: link:../../extensions/plugin-recommendations
+      '@deepseek-ai/dsh-public-prompt':
+        specifier: workspace:*
+        version: link:../../experimental/public-prompt
       '@deepseek-ai/dsh-schedule':
         specifier: workspace:*
         version: link:../../schedule/schedule
@@ -14764,6 +14767,8 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+
+  packages/experimental/public-prompt: {}
 
   packages/experimental/ralph-bundle:
     dependencies:
