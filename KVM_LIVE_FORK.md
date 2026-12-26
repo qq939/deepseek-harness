@@ -64,8 +64,9 @@ The plugin also writes the authenticated URL to `$DSH_HOME/kvm-live.login-url`
 
 ## Global prompt + kvm_live agent tool (2026-12-26)
 
-- All Sessions receive the KVM Live guidance through the `system-prompt` row's
-  `personaSuffix` in `packages/bundle/web-app/cordis.patch.yml`. It says the
+- All Sessions receive the KVM Live guidance from the kvm-live plugin's global
+  `ctx.systemPrompt.section({ name: 'kvm-live:guidance' })` registration (a
+  `personaSuffix` is overridden by agent presets and did not apply). It says the
   GLKVM is physically wired to the computer the user calls "GPU", that the
   wiring target can change (trust the screen, not the name), and to call the
   `kvm_live` tool first for any task about that computer / KVM Live.

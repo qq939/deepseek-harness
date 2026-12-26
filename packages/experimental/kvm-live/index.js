@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
-export const inject = ['webServer', 'workingDirectory', 'workspaceRegistry', 'sessionController', 'sessions', 'tools']
+export const inject = ['webServer', 'workingDirectory', 'workspaceRegistry', 'sessionController', 'sessions', 'tools', 'systemPrompt']
 export const name = 'kvm-live'
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -902,6 +902,15 @@ export function apply(ctx, config = {}) {
     },
   }))
   rawlog('kvm_live tool registered')
+
+  // Shared guidance for every Session. A separate system-prompt section (not
+  // personaSuffix — agent presets own that name and override it).
+  ctx.systemPrompt.section({
+    name: 'kvm-live:guidance',
+    order: 9000,
+    text: 'KVM Live is built in. The GLKVM is physically wired to the computer the user calls "GPU" (the user may change the wiring target at any time — always trust the current KVM Live screen, not the name). Whenever a task concerns that computer, its screen, "KVM Live", or "GPU", use the kvm_live tool first: action="status" for connection state, action="look" for a fresh screenshot (view the returned path with read_image), and action="goal" to delegate a concrete instruction to the KVM Live planner. Do not claim anything about that computer without calling kvm_live.',
+    retirement: 'The KVM Live guidance no longer applies.',
+  })
 
   // The web host advertises an authenticated startup URL through this event.
   // Write it to a private file so the fork user can reopen the browser after a
