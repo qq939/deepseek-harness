@@ -60,3 +60,21 @@ The plugin also writes the authenticated URL to `$DSH_HOME/kvm-live.login-url`
 - Note: on this machine Node's built-in CA failed against the local TLS interception chain
   (`self-signed certificate in certificate chain`); the test server was started with
   `NODE_TLS_REJECT_UNAUTHORIZED=0`. This is an environment certificate issue, not code.
+
+
+## Global prompt + kvm_live agent tool (2026-12-26)
+
+- All Sessions receive the KVM Live guidance through the `system-prompt` row's
+  `personaSuffix` in `packages/bundle/web-app/cordis.patch.yml`. It says the
+  GLKVM is physically wired to the computer the user calls "GPU", that the
+  wiring target can change (trust the screen, not the name), and to call the
+  `kvm_live` tool first for any task about that computer / KVM Live.
+- The kvm-live host plugin registers an agent-facing `kvm_live` tool:
+  - `action: "status"` — connection/frame/busy state + recent KVM Live log.
+  - `action: "look"` — fresh screenshot written to
+    `<workspace>/kvm-live-sessions/shots/kvm-live-<ts>.jpg`; the returned path
+    is meant for `read_image`.
+  - `action: "goal"` + `goal: "..."` — delegates to the KVM Live planner
+    (runGoal), waits for it, and returns the per-step log.
+- `packages/experimental/kvm-live/package.json` depends on
+  `@deepseek-ai/dsh-tools` for `defineTool`.

@@ -18,6 +18,8 @@
   config:
     personaPrefix: >-
       You are a coding agent powered by the {{model}} model.
+    personaSuffix: |-
+      KVM Live is built in. The GLKVM is physically wired to the computer the user calls "GPU" (the user may change the wiring target at any time — always trust the current KVM Live screen, not the name). Whenever a task concerns that computer, its screen, "KVM Live", or "GPU", use the kvm_live tool first: action="status" for connection state, action="look" for a fresh screenshot (view the returned path with read_image), and action="goal" to delegate a concrete instruction to the KVM Live planner. Do not claim anything about that computer without calling kvm_live.
 
 # Full-text session search is opt-in (the base row's `openAt: never`). This
 # restatement keeps the Web values on one ephemeral in-memory index; a

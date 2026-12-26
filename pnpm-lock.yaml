@@ -14412,7 +14412,11 @@ importers:
         specifier: workspace:~
         version: link:../../../vendor/include
 
-  packages/experimental/kvm-live: {}
+  packages/experimental/kvm-live:
+    dependencies:
+      '@deepseek-ai/dsh-tools':
+        specifier: workspace:*
+        version: link:../../core/tools
 
   packages/experimental/liveshare:
     dependencies:

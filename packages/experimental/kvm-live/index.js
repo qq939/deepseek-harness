@@ -6,8 +6,9 @@ import https from 'node:https'
 import { spawn, execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import { defineTool } from '@deepseek-ai/dsh-tools'
 
-export const inject = ['webServer', 'workingDirectory', 'workspaceRegistry', 'sessionController', 'sessions']
+export const inject = ['webServer', 'workingDirectory', 'workspaceRegistry', 'sessionController', 'sessions', 'tools']
 export const name = 'kvm-live'
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -355,19 +356,22 @@ export function apply(ctx, config = {}) {
       }
       if (!targets) throw new Error('Helper Chrome 没有启动（远程调试端口 ' + DEBUG_PORT + '）')
     }
-    let page = targets.find((t) => t.type === 'page')
+    // Never take over the harness login tab when it shares this Chrome: pick
+    // the tab already showing the GLKVM, or an unused blank tab, else make one.
+    let page = targets.find((t) => t.type === 'page' && typeof t.url === 'string' && t.url.includes(settings.host))
+    if (!page) page = targets.find((t) => t.type === 'page' && typeof t.url === 'string' && (t.url === 'about:blank' || t.url.startsWith('chrome://newtab')))
     if (!page) {
-      // The Chrome process is up but its tab/window was closed: open a fresh
-      // tab through the DevTools HTTP endpoint (PUT is required by Chrome).
+      // The Chrome process is up but has no usable tab: open a fresh one
+      // through the DevTools HTTP endpoint (PUT is required by Chrome).
       try {
         const r = await fetch('http://127.0.0.1:' + DEBUG_PORT + '/json/new?about:blank', { method: 'PUT' })
         if (r.ok) page = await r.json()
       } catch (e) { rawlog('json/new failed', String(e.message || e)) }
       if (!page) {
-        try { targets = await fetchJson('http://127.0.0.1:' + DEBUG_PORT + '/json'); page = targets.find((t) => t.type === 'page') } catch {}
+        try { targets = await fetchJson('http://127.0.0.1:' + DEBUG_PORT + '/json'); page = targets.find((t) => t.type === 'page' && typeof t.url === 'string' && t.url.includes(settings.host)) } catch {}
       }
     }
-    if (!page) throw new Error('Chrome 里没有 page target')
+    if (!page) throw new Error('Chrome 里没有可用的 GLKVM page target')
     cdp = await cdpConnect(page.webSocketDebuggerUrl)
     await cdp.call('Page.enable')
     await cdp.call('Runtime.enable')
@@ -853,6 +857,51 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/api/kvm-live', auth: 'required', handler: handle }), 'kvm-live routes')
 
   rawlog('plugin applied; kvmHost=', settings.host)
+
+  // Agent-facing tool: lets the main model delegate screen work to the KVM
+  // Live planner, or view the current KVM screen itself via read_image.
+  ctx.tools.register(defineTool({
+    name: 'kvm_live',
+    description: 'Inspect or operate the computer physically connected to the GLKVM device through KVM Live (built into this DSH). The user says the cable is currently attached to a computer called "GPU", and they sometimes move the cable to another computer, so trust the current KVM Live screen rather than the name. Use this tool whenever a task concerns the GPU computer, that other computer, the KVM screen, or KVM Live. Actions: "status" checks connection and recent state; "look" grabs a fresh screenshot and returns a file path that you must view with the read_image tool; "goal" hands a concrete instruction to the KVM Live planner (which sees the screen and operates mouse/keyboard via USB HID) and waits for its log. Do not claim anything about that computer without using this tool first.',
+    parameters: {
+      action: { type: 'string', required: true, description: '"status", "look" or "goal".' },
+      goal: { type: 'string', description: 'A concrete task for the KVM Live planner. Required when action is "goal".' },
+    },
+    output: {
+      schema: { type: 'string' },
+      render: (_args, value) => [{ type: 'text', text: value }],
+    },
+    async execute(args, exec) {
+      const action = String(args.action || '').trim()
+      const recent = (n) => S.live.log.slice(-n).map((e) => e.kind + ': ' + e.text).join('\n')
+      if (action === 'status') {
+        if (!cdp) { try { await bringUp() } catch (e) { /* reported below */ } }
+        return 'KVM Live: connected=' + (!!cdp && !!S.frame.data) + ', frame=' + S.frame.w + 'x' + S.frame.h + ', live=' + (S.live.active ? 'active' : 'stopped') + ', busy=' + (S.live.busy ? 'yes' : 'no') + ', contextSession=' + (S.contextSessionId || 'none') + '.\n' + (S.live.log.length ? 'Recent KVM Live log:\n' + recent(10) : 'No KVM Live log yet.')
+      }
+      if (action === 'look') {
+        let frame
+        try { frame = await grabFrame(true) } catch (e) { throw new Error('KVM screenshot failed: ' + (e.message || e)) }
+        const dir = sessionsDir + '/shots'
+        fs.mkdirSync(dir, { recursive: true })
+        const file = dir + '/kvm-live-' + Date.now() + '.jpg'
+        fs.writeFileSync(file, frame.data)
+        return 'KVM screenshot ' + frame.w + 'x' + frame.h + ' saved at ' + file + '. View it with read_image file_path=' + JSON.stringify(file) + '.\n' + (S.live.log.length ? 'Recent KVM Live log:\n' + recent(8) : '')
+      }
+      if (action === 'goal') {
+        const goal = String(args.goal || '').trim()
+        if (!goal) throw new Error('kvm_live action "goal" requires a non-empty goal')
+        const before = S.live.log.length
+        const startedAt = Date.now()
+        const onAbort = () => { try { S.live.abort?.abort() } catch {} }
+        if (exec && exec.signal) exec.signal.addEventListener('abort', onAbort, { once: true })
+        try { await runGoal(goal) } finally { if (exec && exec.signal) exec.signal.removeEventListener('abort', onAbort) }
+        const added = S.live.log.filter((e) => e.t >= startedAt).map((e) => e.kind + ': ' + e.text).join('\n').slice(0, 5000)
+        return 'KVM Live goal finished: ' + goal + '\n' + (added || 'No KVM Live log entries were produced.') + '\nSteps: ' + S.steps.length
+      }
+      throw new Error('kvm_live action must be "status", "look" or "goal"')
+    },
+  }))
+  rawlog('kvm_live tool registered')
 
   // The web host advertises an authenticated startup URL through this event.
   // Write it to a private file so the fork user can reopen the browser after a
