@@ -853,4 +853,24 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/api/kvm-live', auth: 'required', handler: handle }), 'kvm-live routes')
 
   rawlog('plugin applied; kvmHost=', settings.host)
+
+  // The web host advertises an authenticated startup URL through this event.
+  // Write it to a private file so the fork user can reopen the browser after a
+  // restart (the URL carries a fresh per-process login token).
+  let __loginTries = 0
+  const __loginTimer = setInterval(() => {
+    __loginTries++
+    try {
+      const __entries = []
+      ctx.emit(ctx.webServer, 'webserver/entry-url', ctx.webServer.getOrigin(), __entries)
+      const __url = (__entries.map((e) => e && e.url).find((u) => typeof u === 'string' && u.includes('token='))) || ''
+      if (__url) {
+        const __file = dshHome + '/kvm-live.login-url'
+        try { fs.writeFileSync(__file, __url + '\n'); try { fs.chmodSync(__file, 0o600) } catch {} } catch (e) { rawlog('login-url write failed', String(e.message || e)) }
+        rawlog('login url written', __file)
+        clearInterval(__loginTimer)
+      }
+    } catch {}
+    if (__loginTries > 20) clearInterval(__loginTimer)
+  }, 1000)
 }
