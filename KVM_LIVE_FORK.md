@@ -42,6 +42,9 @@ On first start the web host prints a `dsh web: http://127.0.0.1:63100/?token=...
 (or a plugin can read the `webserver/entry-url` entry). Open it once so the browser has
 the login cookie.
 
+The plugin also writes the authenticated URL to `$DSH_HOME/kvm-live.login-url`
+(chmod 600) on startup, so a restart stays easy to open: `open "$(cat ~/.dsh/kvm-live.login-url)"`.
+
 ## Verification notes (2026-12-26)
 
 - `pnpm run build` completed: 11 gates passed (host/client compiler, bundles, Web build).
