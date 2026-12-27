@@ -7,14 +7,27 @@ import { spawn, execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import os from 'node:os'
+import nodePath from 'node:path'
 
 export const inject = ['webServer', 'workingDirectory', 'workspaceRegistry', 'sessionController', 'sessions', 'tools']
 export const name = 'kvm-live'
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const IS_WINDOWS = process.platform === 'win32'
+// The helper Chrome must be a Chromium browser that can be driven over CDP.
+// macOS has the app-bundle path; Windows normally has Google Chrome or Edge.
+const WINDOWS_CHROME_CANDIDATES = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+]
+const CHROME = IS_WINDOWS
+  ? (process.env.KVM_LIVE_CHROME || WINDOWS_CHROME_CANDIDATES.find((p) => fs.existsSync(p)) || 'chrome.exe')
+  : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const DEBUG_PORT = 9333
-const CHROME_PROFILE = '/tmp/dsh-kvm-live-chrome'
-const LOG_FILE = '/tmp/dsh-kvm-live.log'
+const CHROME_PROFILE = IS_WINDOWS ? nodePath.join(os.tmpdir(), 'dsh-kvm-live-chrome') : '/tmp/dsh-kvm-live-chrome'
+const LOG_FILE = IS_WINDOWS ? nodePath.join(os.tmpdir(), 'dsh-kvm-live.log') : '/tmp/dsh-kvm-live.log'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 function rawlog(...a) {
   try { fs.appendFileSync(LOG_FILE, new Date().toISOString() + ' ' + a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ') + '\n') } catch {}
